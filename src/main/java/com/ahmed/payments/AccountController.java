@@ -1,9 +1,8 @@
 package com.ahmed.payments;
 
-import java.util.HashMap;
-import java.util.Map;
 import java.util.NoSuchElementException;
 
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -12,16 +11,17 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 public class AccountController {
-    private final Map<Long, Account> accounts = new HashMap<>();
-    private long nextId = 1;
+    private final AccountRepository accounts;
     private final TransferService transferService = new TransferService();
+
+    public AccountController(AccountRepository accounts) {
+        this.accounts = accounts;
+    }
 
     @PostMapping("/accounts")
     public long create(@RequestParam String owner) {
-        long id = nextId;
-        accounts.put(id, new Account(owner));
-        nextId++;
-        return id;
+        Account account = accounts.save(new Account(owner));
+        return account.getId();
     }
 
     @GetMapping("/accounts/{id}")
@@ -29,6 +29,7 @@ public class AccountController {
         return findAccount(id);
     }
 
+    @Transactional
     @PostMapping("/accounts/{id}/deposit")
     public Account deposit(@PathVariable long id, @RequestParam long cents) {
         Account account = findAccount(id);
@@ -36,6 +37,7 @@ public class AccountController {
         return account;
     }
 
+    @Transactional
     @PostMapping("/transfers")
     public String transfer(@RequestParam long from, @RequestParam long to, @RequestParam long cents) {
         transferService.transfer(findAccount(from), findAccount(to), cents);
@@ -43,10 +45,7 @@ public class AccountController {
     }
 
     private Account findAccount(long id) {
-        Account account = accounts.get(id);
-        if (account == null) {
-            throw new NoSuchElementException("Account " + id + " not found");
-        }
-        return account;
+        return accounts.findById(id)
+                .orElseThrow(() -> new NoSuchElementException("Account " + id + " not found"));
     }
 }
