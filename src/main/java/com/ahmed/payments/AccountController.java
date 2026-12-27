@@ -6,16 +6,19 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 public class AccountController {
     private final AccountRepository accounts;
+    private final TransferRepository transfers;
     private final TransferService transferService = new TransferService();
 
-    public AccountController(AccountRepository accounts) {
+    public AccountController(AccountRepository accounts, TransferRepository transfers) {
         this.accounts = accounts;
+        this.transfers = transfers;
     }
 
     @PostMapping("/accounts")
@@ -39,8 +42,13 @@ public class AccountController {
 
     @Transactional
     @PostMapping("/transfers")
-    public String transfer(@RequestParam long from, @RequestParam long to, @RequestParam long cents) {
+    public String transfer(@RequestHeader("Idempotency-Key") String key,
+            @RequestParam long from, @RequestParam long to, @RequestParam long cents) {
+        if (transfers.existsByIdempotencyKey(key)) {
+            return "Transfer complete";
+        }
         transferService.transfer(findAccount(from), findAccount(to), cents);
+        transfers.save(new Transfer(key, from, to, cents));
         return "Transfer complete";
     }
 
