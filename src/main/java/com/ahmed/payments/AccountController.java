@@ -2,6 +2,7 @@ package com.ahmed.payments;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.NoSuchElementException;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -25,19 +26,27 @@ public class AccountController {
 
     @GetMapping("/accounts/{id}")
     public Account get(@PathVariable long id) {
-        return accounts.get(id);
+        return findAccount(id);
     }
 
     @PostMapping("/accounts/{id}/deposit")
     public Account deposit(@PathVariable long id, @RequestParam long cents) {
-        Account account = accounts.get(id);
+        Account account = findAccount(id);
         account.deposit(cents);
         return account;
     }
 
     @PostMapping("/transfers")
     public String transfer(@RequestParam long from, @RequestParam long to, @RequestParam long cents) {
-        transferService.transfer(accounts.get(from), accounts.get(to), cents);
+        transferService.transfer(findAccount(from), findAccount(to), cents);
         return "Transfer complete";
+    }
+
+    private Account findAccount(long id) {
+        Account account = accounts.get(id);
+        if (account == null) {
+            throw new NoSuchElementException("Account " + id + " not found");
+        }
+        return account;
     }
 }
