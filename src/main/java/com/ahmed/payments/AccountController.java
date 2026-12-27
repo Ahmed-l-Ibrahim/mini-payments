@@ -1,5 +1,6 @@
 package com.ahmed.payments;
 
+import java.util.List;
 import java.util.NoSuchElementException;
 
 import org.springframework.transaction.annotation.Transactional;
@@ -48,8 +49,14 @@ public class AccountController {
             return "Transfer complete";
         }
         transferService.transfer(findAccount(from), findAccount(to), cents);
-        transfers.save(new Transfer(key, from, to, cents));
+        boolean flagged = transferService.isSuspicious(cents);
+        transfers.save(new Transfer(key, from, to, cents, flagged));
         return "Transfer complete";
+    }
+
+    @GetMapping("/transfers/flagged")
+    public List<Transfer> flaggedTransfers() {
+        return transfers.findByFlaggedTrue();
     }
 
     private Account findAccount(long id) {
