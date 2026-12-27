@@ -30,13 +30,14 @@ public class AccountController {
 
     @GetMapping("/accounts/{id}")
     public Account get(@PathVariable long id) {
-        return findAccount(id);
+        return accounts.findById(id)
+                .orElseThrow(() -> new NoSuchElementException("Account " + id + " not found"));
     }
 
     @Transactional
     @PostMapping("/accounts/{id}/deposit")
     public Account deposit(@PathVariable long id, @RequestParam long cents) {
-        Account account = findAccount(id);
+        Account account = lockAccount(id);
         account.deposit(cents);
         return account;
     }
@@ -45,10 +46,20 @@ public class AccountController {
     @PostMapping("/transfers")
     public String transfer(@RequestHeader("Idempotency-Key") String key,
             @RequestParam long from, @RequestParam long to, @RequestParam long cents) {
+        Account sender;
+        Account receiver;
+        if (from < to) {
+            sender = lockAccount(from);
+            receiver = lockAccount(to);
+        } else {
+            receiver = lockAccount(to);
+            sender = lockAccount(from);
+        }
+
         if (transfers.existsByIdempotencyKey(key)) {
             return "Transfer complete";
         }
-        transferService.transfer(findAccount(from), findAccount(to), cents);
+        transferService.transfer(sender, receiver, cents);
         boolean flagged = transferService.isSuspicious(cents);
         transfers.save(new Transfer(key, from, to, cents, flagged));
         return "Transfer complete";
@@ -59,8 +70,8 @@ public class AccountController {
         return transfers.findByFlaggedTrue();
     }
 
-    private Account findAccount(long id) {
-        return accounts.findById(id)
+    private Account lockAccount(long id) {
+        return accounts.findWithLockById(id)
                 .orElseThrow(() -> new NoSuchElementException("Account " + id + " not found"));
     }
 }
