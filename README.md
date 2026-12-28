@@ -1,6 +1,6 @@
-# Mini Payments
+# Safe Payments API
 
-![Tests](https://github.com/Ahmed-l-Ibrahim/mini-payments/actions/workflows/tests.yml/badge.svg)
+![Tests](https://github.com/Ahmed-l-Ibrahim/safe-payments-api/actions/workflows/tests.yml/badge.svg)
 
 A small payments API built with Java, Spring Boot and PostgreSQL. You can open accounts, deposit money and send it to someone else.
 
